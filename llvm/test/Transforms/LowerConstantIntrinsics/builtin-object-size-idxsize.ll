@@ -260,3 +260,15 @@ entry:
   %res = select i1 %c1, i32 %objsize_max, i32 %objsize_min
   ret i32 %res
 }
+
+; The dereferenceable bytes of a byref argument do not fit in the index type.
+define i32 @byref_arg_dereferenceable_too_large(ptr byref(i8) dereferenceable(65536) %p) {
+; CHECK-LABEL: define i32 @byref_arg_dereferenceable_too_large(
+; CHECK-SAME: ptr byref(i8) dereferenceable(65536) [[P:%.*]]) {
+; CHECK-NEXT:  [[ENTRY:.*:]]
+; CHECK-NEXT:    ret i32 1
+;
+entry:
+  %objsize = call i32 @llvm.objectsize.i32.p0(ptr %p, i1 false, i1 true, i1 false)
+  ret i32 %objsize
+}
