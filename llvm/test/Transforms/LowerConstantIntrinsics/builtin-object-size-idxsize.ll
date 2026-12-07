@@ -266,7 +266,7 @@ define i32 @byref_arg_dereferenceable_too_large(ptr byref(i8) dereferenceable(65
 ; CHECK-LABEL: define i32 @byref_arg_dereferenceable_too_large(
 ; CHECK-SAME: ptr byref(i8) dereferenceable(65536) [[P:%.*]]) {
 ; CHECK-NEXT:  [[ENTRY:.*:]]
-; CHECK-NEXT:    ret i32 1
+; CHECK-NEXT:    ret i32 -1
 ;
 entry:
   %objsize = call i32 @llvm.objectsize.i32.p0(ptr %p, i1 false, i1 true, i1 false)

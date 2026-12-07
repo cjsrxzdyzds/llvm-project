@@ -118,7 +118,7 @@ define i64 @test_objectsize_byref_arg(ptr byref([42 x i8]) %ptr) {
 ; bytes. https://github.com/llvm/llvm-project/issues/249758
 define void @test_objectsize_sret_arg_dereferenceable(ptr sret([42 x i8]) dereferenceable(64) %ptr, ptr %out) {
 ; CHECK-LABEL: @test_objectsize_sret_arg_dereferenceable(
-; CHECK-NEXT:    store i64 42, ptr [[OUT:%.*]], align 8
+; CHECK-NEXT:    store i64 64, ptr [[OUT:%.*]], align 8
 ; CHECK-NEXT:    ret void
 ;
   %size = tail call i64 @llvm.objectsize.i64(ptr %ptr, i1 true, i1 false, i1 false)
@@ -128,7 +128,7 @@ define void @test_objectsize_sret_arg_dereferenceable(ptr sret([42 x i8]) derefe
 
 define i64 @test_objectsize_byref_arg_dereferenceable(ptr byref([42 x i8]) dereferenceable(64) %ptr) {
 ; CHECK-LABEL: @test_objectsize_byref_arg_dereferenceable(
-; CHECK-NEXT:    ret i64 42
+; CHECK-NEXT:    ret i64 64
 ;
   %size = tail call i64 @llvm.objectsize.i64(ptr %ptr, i1 true, i1 false, i1 false)
   ret i64 %size
@@ -136,7 +136,7 @@ define i64 @test_objectsize_byref_arg_dereferenceable(ptr byref([42 x i8]) deref
 
 define i64 @test_objectsize_inalloca_arg_dereferenceable(ptr inalloca([42 x i8]) dereferenceable(64) %ptr) {
 ; CHECK-LABEL: @test_objectsize_inalloca_arg_dereferenceable(
-; CHECK-NEXT:    ret i64 42
+; CHECK-NEXT:    ret i64 64
 ;
   %size = tail call i64 @llvm.objectsize.i64(ptr %ptr, i1 true, i1 false, i1 false)
   ret i64 %size

@@ -311,6 +311,24 @@ bool llvm::getObjectSize(const Value *Ptr, uint64_t &Size, const DataLayout &DL,
   return true;
 }
 
+/// Return the size of the object that argument \p A points to, or std::nullopt
+/// if \p A has no in-memory type. A byval or preallocated argument points to a
+/// copy of its type. An sret, byref or inalloca argument may point into a
+/// larger object, and accesses based on it may extend to its dereferenceable
+/// bytes if those exceed the allocation size of its type.
+static std::optional<TypeSize> getArgumentObjectSize(const Argument &A,
+                                                     const DataLayout &DL) {
+  Type *MemoryTy = A.getPointeeInMemoryValueType();
+  if (!MemoryTy || !MemoryTy->isSized())
+    return std::nullopt;
+  TypeSize Size = DL.getTypeAllocSize(MemoryTy);
+  uint64_t DerefBytes = A.getDereferenceableBytes();
+  if (!Size.isScalable() && DerefBytes > Size.getFixedValue() &&
+      !A.hasByValAttr() && !A.hasPreallocatedAttr())
+    return TypeSize::getFixed(DerefBytes);
+  return Size;
+}
+
 std::optional<TypeSize> llvm::getBaseObjectSize(const Value *Ptr,
                                                 const DataLayout &DL,
                                                 const TargetLibraryInfo *TLI,
@@ -341,10 +359,9 @@ std::optional<TypeSize> llvm::getBaseObjectSize(const Value *Ptr,
   }
 
   if (auto *A = dyn_cast<Argument>(Ptr)) {
-    Type *MemoryTy = A->getPointeeInMemoryValueType();
-    if (!MemoryTy || !MemoryTy->isSized())
-      return std::nullopt;
-    return Align(DL.getTypeAllocSize(MemoryTy), A->getParamAlign());
+    if (std::optional<TypeSize> Size = getArgumentObjectSize(*A, DL))
+      return Align(*Size, A->getParamAlign());
+    return std::nullopt;
   }
 
   if (auto *AI = dyn_cast<AllocaInst>(Ptr)) {
@@ -701,14 +718,17 @@ OffsetSpan ObjectSizeOffsetVisitor::visitAllocaInst(AllocaInst &I) {
 }
 
 OffsetSpan ObjectSizeOffsetVisitor::visitArgument(Argument &A) {
-  Type *MemoryTy = A.getPointeeInMemoryValueType();
+  std::optional<TypeSize> ArgSize = getArgumentObjectSize(A, DL);
   // No interprocedural analysis is done at the moment.
-  if (!MemoryTy || !MemoryTy->isSized()) {
+  if (!ArgSize) {
     ++ObjectVisitorArgument;
     return ObjectSizeOffsetVisitor::unknown();
   }
+  // The dereferenceable bytes need not fit in the index type.
+  if (!isUIntN(IntTyBits, ArgSize->getKnownMinValue()))
+    return ObjectSizeOffsetVisitor::unknown();
 
-  APInt Size(IntTyBits, DL.getTypeAllocSize(MemoryTy));
+  APInt Size(IntTyBits, *ArgSize);
   return OffsetSpan(Zero, align(Size, A.getParamAlign()));
 }
 

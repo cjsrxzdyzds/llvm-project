@@ -8,7 +8,7 @@
 
 ; The accesses overlap at byte 1 and lie within the first 4 bytes.
 ; CHECK-LABEL: Function: sret_deref8:
-; CHECK-NEXT:  NoAlias:	i16* %p, i8* %q
+; CHECK-NEXT:  PartialAlias (off 1):	i16* %p, i8* %q
 define void @sret_deref8(ptr noalias sret(i32) dereferenceable(8) %p) {
   %q = getelementptr inbounds i8, ptr %p, i64 1
   load i16, ptr %p
@@ -17,7 +17,7 @@ define void @sret_deref8(ptr noalias sret(i32) dereferenceable(8) %p) {
 }
 
 ; CHECK-LABEL: Function: byref_deref8:
-; CHECK-NEXT:  NoAlias:	i16* %p, i8* %q
+; CHECK-NEXT:  PartialAlias (off 1):	i16* %p, i8* %q
 define void @byref_deref8(ptr noalias byref(i32) dereferenceable(8) %p) {
   %q = getelementptr inbounds i8, ptr %p, i64 1
   load i16, ptr %p
@@ -26,7 +26,7 @@ define void @byref_deref8(ptr noalias byref(i32) dereferenceable(8) %p) {
 }
 
 ; CHECK-LABEL: Function: inalloca_deref8:
-; CHECK-NEXT:  NoAlias:	i16* %p, i8* %q
+; CHECK-NEXT:  PartialAlias (off 1):	i16* %p, i8* %q
 define void @inalloca_deref8(ptr noalias inalloca(i32) dereferenceable(8) %p) {
   %q = getelementptr inbounds i8, ptr %p, i64 1
   load i16, ptr %p
@@ -94,7 +94,7 @@ define void @sret_deref_or_null8_larger_access(ptr noalias sret(i32) dereference
 
 ; An access of the object size at %p overlaps every other access based on %p.
 ; CHECK-LABEL: Function: sret_deref8_type_size_access:
-; CHECK-NEXT:  PartialAlias:	i32* %p, i8* %q
+; CHECK-NEXT:  MayAlias:	i32* %p, i8* %q
 define void @sret_deref8_type_size_access(ptr sret(i32) dereferenceable(8) %p, i64 %i) {
   %q = getelementptr inbounds i8, ptr %p, i64 %i
   load i32, ptr %p
@@ -103,7 +103,7 @@ define void @sret_deref8_type_size_access(ptr sret(i32) dereferenceable(8) %p, i
 }
 
 ; CHECK-LABEL: Function: sret_deref8_deref_size_access:
-; CHECK-NEXT:  MayAlias:	i64* %p, i8* %q
+; CHECK-NEXT:  PartialAlias:	i64* %p, i8* %q
 define void @sret_deref8_deref_size_access(ptr sret(i32) dereferenceable(8) %p, i64 %i) {
   %q = getelementptr inbounds i8, ptr %p, i64 %i
   load i64, ptr %p
