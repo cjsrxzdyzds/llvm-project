@@ -51,7 +51,9 @@ Value *llvm::emitGEPOffset(IRBuilderBase *Builder, const DataLayout &DL,
         if (!Size)
           continue;
 
-        AddOffset(ConstantInt::get(IntIdxTy, Size));
+        // Truncate if struct offset exceeds index space.
+        AddOffset(ConstantInt::get(IntIdxTy, Size, /*IsSigned=*/false,
+                                   /*ImplicitTrunc=*/true));
         continue;
       }
     }
@@ -66,7 +68,12 @@ Value *llvm::emitGEPOffset(IRBuilderBase *Builder, const DataLayout &DL,
       Op = Builder->CreateIntCast(Op, IntIdxTy, true, Op->getName() + ".c");
     TypeSize TSize = GTI.getSequentialElementStride(DL);
     if (TSize != TypeSize::getFixed(1)) {
-      Value *Scale = Builder->CreateTypeSize(IntIdxTy->getScalarType(), TSize);
+      // Truncate if type size exceeds index space.
+      APInt Stride(IntIdxTy->getScalarSizeInBits(), TSize.getKnownMinValue(),
+                   /*isSigned=*/false, /*implicitTrunc=*/true);
+      Value *Scale = Builder->CreateTypeSize(
+          IntIdxTy->getScalarType(),
+          TypeSize::get(Stride.getZExtValue(), TSize.isScalable()));
       if (IntIdxTy->isVectorTy())
         Scale = Builder->CreateVectorSplat(
             cast<VectorType>(IntIdxTy)->getElementCount(), Scale);
